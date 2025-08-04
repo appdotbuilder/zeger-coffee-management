@@ -1,18 +1,29 @@
 
+import { db } from '../db';
+import { customersTable } from '../db/schema';
 import { type CreateCustomerInput, type Customer } from '../schema';
 
-export async function createCustomer(input: CreateCustomerInput): Promise<Customer> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is creating a new customer for the loyalty program
-  // and persisting it in the database.
-  return Promise.resolve({
-    id: 0,
-    name: input.name,
-    phone: input.phone,
-    email: input.email || null,
-    loyalty_points: 0,
-    total_purchases: 0,
-    created_at: new Date(),
-    updated_at: new Date()
-  } as Customer);
-}
+export const createCustomer = async (input: CreateCustomerInput): Promise<Customer> => {
+  try {
+    // Insert customer record
+    const result = await db.insert(customersTable)
+      .values({
+        name: input.name,
+        phone: input.phone,
+        email: input.email || null
+        // loyalty_points and total_purchases have defaults (0)
+      })
+      .returning()
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    const customer = result[0];
+    return {
+      ...customer,
+      total_purchases: parseFloat(customer.total_purchases) // Convert string back to number
+    };
+  } catch (error) {
+    console.error('Customer creation failed:', error);
+    throw error;
+  }
+};
